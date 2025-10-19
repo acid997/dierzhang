@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECharts数据可视化交互平台</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        /* 全局样式 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #f8f4ff 0%, #f0e6ff 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        /* 头部样式 */
+        .header {
+            background: linear-gradient(135deg, #d8b4fe 0%, #c084fc 50%, #a855f7 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(168, 85, 247, 0.3);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        /* 导航样式 */
+        .nav-container {
+            background: white;
+            padding: 1rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            list-style: none;
+        }
+
+        .nav-tab {
+            background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+            border: 2px solid #d8b4fe;
+            border-radius: 25px;
+            padding: 0.8rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .nav-tab:hover {
+            background: linear-gradient(135deg, #e9d5ff 0%, #d8b4fe 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(168, 85, 247, 0.2);
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(135deg, #c084fc 0%, #a855f7 100%);
+            color: white;
+            border-color: #9333ea;
+        }
+
+        /* 主内容区域 */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 2rem;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* 图表卡片 */
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            border: 1px solid #f3e8ff;
+        }
+
+        .chart-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 35px rgba(168, 85, 247, 0.15);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 1.5rem;
+            color: #7e22ce;
+            font-weight: 600;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .control-btn {
+            background: linear-gradient(135deg, #f3e8ff 0%, #e9d5ff 100%);
+            border: 1px solid #d8b4fe;
+            border-radius: 8px;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .control-btn:hover {
+            background: linear-gradient(135deg, #e9d5ff 0%, #d8b4fe 100%);
+            transform: translateY(-1px);
+        }
+
+        .chart-container {
+            height: 500px;
+            width: 100%;
+        }
+
+        .chart-description {
+            background: linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1.5rem;
+            border-left: 4px solid #c084fc;
+        }
+
+        /* 侧边栏 */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .option-card {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            border: 1px solid #f3e8ff;
+        }
+
+        .option-title {
+            font-size: 1.2rem;
+            color: #7e22ce;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+
+        .option-group {
+            margin-bottom: 1rem;
+        }
+
+        .option-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #6b21a8;
+        }
+
+        .option-select, .option-range {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #d8b4fe;
+            border-radius: 8px;
+            background: #faf5ff;
+            transition: all 0.3s ease;
+        }
+
+        .option-select:focus, .option-range:focus {
+            outline: none;
+            border-color: #a855f7;
+            box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* 数据面板 */
+        .data-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            border: 1px solid #f3e8ff;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            background: #faf5ff;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .data-table th, .data-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e9d5ff;
+        }
+
+        .data-table th {
+            background: linear-gradient(135deg, #e9d5ff 0%, #d8b4fe 100%);
+            color: #7e22ce;
+            font-weight: 600;
+        }
+
+        .data-table tr:hover {
+            background: rgba(168, 85, 247, 0.05);
+        }
+
+        /* 动画效果 */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 1.5rem;
+            }
+            
+            .sidebar {
+                order: -1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-tabs {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .nav-tab {
+                width: 100%;
+                text-align: center;
+            }
+            
+            .chart-header {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .chart-controls {
+                justify-content: center;
+            }
+        }
+
+        /* 工具提示样式 */
+        .echarts-tooltip {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(248, 244, 255, 0.95) 100%) !important;
+            border: 1px solid #d8b4fe !important;
+            border-radius: 10px !important;
+            box-shadow: 0 8px 25px rgba(168, 85, 247, 0.2) !important;
+            padding: 1rem !important;
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100%;
+            font-size: 1.2rem;
+            color: #a855f7;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3e8ff;
+            border-top: 4px solid #a855f7;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- 头部 -->
+    <header class="header fade-in-up">
+        <h1>✨ ECharts数据可视化平台</h1>
+        <p>基于第2章内容的交互式数据可视化展示</p>
+    </header>
+
+    <!-- 导航 -->
+    <nav class="nav-container">
+        <ul class="nav-tabs">
+            <li class="nav-tab active" data-chart="line">📈 折线图</li>
+            <li class="nav-tab" data-chart="bar">📊 柱形图</li>
+            <li class="nav-tab" data-chart="horizontalBar">📋 条形图</li>
+            <li class="nav-tab" data-chart="area">🛣️ 面积图</li>
+            <li class="nav-tab" data-chart="histogram">📏 直方图</li>
+            <li class="nav-tab" data-chart="pie">🥧 饼图</li>
+            <li class="nav-tab" data-chart="scatter">🔍 散点图</li>
+            <li class="nav-tab" data-chart="boxplot">📦 箱型图</li>
+            <li class="nav-tab" data-chart="radar">🎯 雷达图</li>
+            <li class="nav-tab" data-chart="errorBar">📏 误差棒图</li>
+        </ul>
+    </nav>
+
+    <!-- 主内容区域 -->
+    <div class="main-content">
+        <!-- 图表区域 -->
+        <div class="chart-card fade-in-up">
+            <div class="chart-header">
+                <h2 class="chart-title" id="chart-title">未来15天最高气温和最低气温</h2>
+                <div class="chart-controls">
+                    <button class="control-btn" id="toggle-data">🔄 切换数据</button>
+                    <button class="control-btn" id="download-chart">💾 下载图表</button>
+                    <button class="control-btn" id="fullscreen">🖥️ 全屏</button>
+                </div>
+            </div>
+            <div class="chart-container" id="chart-container">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    <span>图表加载中...</span>
+                </div>
+            </div>
+            <div class="chart-description">
+                <h3>📋 图表说明</h3>
+                <p id="chart-desc">这是一个折线图示例，展示了未来15天的最高气温和最低气温变化趋势。支持鼠标悬停查看详细数据。</p>
+            </div>
+        </div>
+
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <!-- 图表选项 -->
+            <div class="option-card fade-in-up">
+                <h3 class="option-title">🎛️ 图表选项</h3>
+                <div class="option-group">
+                    <label class="option-label" for="chart-type">图表类型:</label>
+                    <select class="option-select" id="chart-type">
+                        <option value="line">折线图</option>
+                        <option value="bar">柱形图</option>
+                        <option value="horizontalBar">条形图</option>
+                        <option value="area">面积图</option>
+                        <option value="histogram">直方图</option>
+                        <option value="pie">饼图</option>
+                        <option value="scatter">散点图</option>
+                        <option value="boxplot">箱型图</option>
+                        <option value="radar">雷达图</option>
+                        <option value="errorBar">误差棒图</option>
+                    </select>
+                </div>
+                <div class="option-group">
+                    <label class="option-label" for="color-theme">配色主题:</label>
+                    <select class="option-select" id="color-theme">
+                        <option value="purple">粉紫色渐变</option>
+                        <option value="blue">蓝色系</option>
+                        <option value="green">绿色系</option>
+                        <option value="warm">暖色系</option>
+                    </select>
+                </div>
+                <div class="option-group">
+                    <label class="option-label" for="animation-speed">动画速度:</label>
+                    <input type="range" class="option-range" id="animation-speed" min="0" max="2000" step="100" value="1000">
+                    <span id="speed-value">1.0秒</span>
+                </div>
+                <div class="option-group checkbox-group">
+                    <input type="checkbox" id="show-legend" checked>
+                    <label class="option-label" for="show-legend">显示图例</label>
+                </div>
+                <div class="option-group checkbox-group">
+                    <input type="checkbox" id="show-grid" checked>
+                    <label class="option-label" for="show-grid">显示网格</label>
+                </div>
+                <div class="option-group checkbox-group">
+                    <input type="checkbox" id="smooth-animation">
+                    <label class="option-label" for="smooth-animation">平滑动画</label>
+                </div>
+            </div>
+
+            <!-- 数据面板 -->
+            <div class="data-panel fade-in-up">
+                <h3 class="option-title">📊 数据面板</h3>
+                <div class="data-table-container">
+                    <table class="data-table" id="data-table">
+                        <thead>
+                            <tr>
+                                <th>标签</th>
+                                <th>数值</th>
+                                <th>系列</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- 数据将通过JavaScript动态填充 -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="chart-controls">
+                    <button class="control-btn" id="export-data">📤 导出数据</button>
+                    <button class="control-btn" id="refresh-data">🔄 刷新数据</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="echarts-data.js"></script>
+    <script src="echarts-main.js"></script>
+</body>
+</html>
